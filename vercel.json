@@ -8,6 +8,14 @@
   },
   "rewrites": [
     {
+      "source": "/transactions/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/wallets/:id",
+      "destination": "/index.html"
+    },
+    {
       "source": "/:path((?!api/).*)",
       "destination": "/index.html"
     }
