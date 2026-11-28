@@ -6,7 +6,7 @@ import transactionRoutes from './routes/transactionRoutes.js';
 const app = express();
 const allowedOrigins = (process.env.FRONTEND_URL || '')
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 function isDevelopmentOrigin(origin) {
@@ -27,13 +27,26 @@ function isDevelopmentOrigin(origin) {
   }
 }
 
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin) || isDevelopmentOrigin(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error('Origin is not allowed by CORS.'));
+function isSameOrigin(origin, req) {
+  try {
+    const parsedOrigin = new URL(origin);
+    const host = req.get('host');
+    const forwardedProtocol = req.get('x-forwarded-proto')?.split(',')[0].trim();
+    const protocol = forwardedProtocol || req.protocol;
+    return Boolean(host) &&
+      parsedOrigin.host.toLowerCase() === host.toLowerCase() &&
+      parsedOrigin.protocol === `${protocol.replace(/:$/, '')}:`;
+  } catch {
+    return false;
   }
+}
+
+app.use(cors((req, callback) => {
+  const origin = req.get('origin');
+  if (!origin || allowedOrigins.includes(origin) || isDevelopmentOrigin(origin) || isSameOrigin(origin, req)) {
+    return callback(null, { origin: origin || false });
+  }
+  return callback(new Error('Origin is not allowed by CORS.'));
 }));
 app.use(express.json({ limit: '100kb' }));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'Moneytra API' }));
