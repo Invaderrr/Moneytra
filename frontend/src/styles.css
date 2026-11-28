@@ -52,6 +52,81 @@ button:disabled { cursor: not-allowed; }
   content: '';
   pointer-events: none;
 }
+.launch-splash {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 18% 24%, rgba(95, 169, 126, .14), transparent 34%),
+    radial-gradient(ellipse at 84% 78%, rgba(190, 218, 198, .42), transparent 38%),
+    #f7f8f6;
+  opacity: 1;
+  transition: opacity .42s ease, visibility .42s ease;
+}
+.launch-splash.is-leaving { visibility: hidden; opacity: 0; pointer-events: none; }
+.launch-splash-glow {
+  position: absolute;
+  width: min(74vw, 330px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(52, 120, 91, .1);
+  border-radius: 50%;
+  box-shadow: 0 0 0 24px rgba(52, 120, 91, .025), 0 0 0 54px rgba(52, 120, 91, .018);
+  animation: splash-orbit 2.8s ease-in-out infinite;
+}
+.launch-splash-content {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  animation: splash-content-in .72s var(--ease-spring) both;
+}
+.launch-splash-mark {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.32);
+  border-radius: 25px;
+  background: linear-gradient(145deg, #438866, #2c684b);
+  box-shadow: 0 16px 34px rgba(52, 120, 91, .22), inset 0 1px 0 rgba(255,255,255,.28);
+  color: #fff;
+  font-family: 'Manrope', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  font-size: 37px;
+  font-weight: 800;
+  animation: splash-mark-in .8s var(--ease-spring) both;
+}
+.launch-splash-wordmark {
+  margin-top: 21px;
+  color: #18211d;
+  font-family: 'Manrope', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -1.2px;
+}
+.launch-splash-wordmark span { color: #34785b; }
+.launch-splash-caption { margin-top: 5px; color: #78817c; font-size: 12px; font-weight: 600; }
+.launch-splash-progress {
+  position: relative;
+  display: block;
+  width: 112px;
+  height: 4px;
+  margin-top: 25px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(52, 120, 91, .12);
+}
+.launch-splash-progress span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #438866, #8bc69a);
+  animation: splash-progress 1.15s ease-in-out infinite;
+}
 .app-main { min-width: 0; overflow: visible; }
 .glass-surface {
   border-color: rgba(255, 255, 255, .86);
@@ -638,6 +713,27 @@ select.form-input { cursor: pointer; }
 @keyframes shimmer {
   from { background-position: 100% 0; }
   to { background-position: -120% 0; }
+}
+
+@keyframes splash-content-in {
+  from { opacity: 0; transform: translateY(12px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes splash-mark-in {
+  0% { opacity: 0; transform: scale(.72) rotate(-8deg); }
+  68% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes splash-orbit {
+  0%, 100% { transform: scale(.96); opacity: .7; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+
+@keyframes splash-progress {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(250%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

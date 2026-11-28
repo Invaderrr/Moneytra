@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ArrowUpRight, House, Plus, ReceiptText, UserRound, WalletCards } from 'lucide-react';
 import Brand from './components/Brand.jsx';
@@ -6,6 +6,7 @@ import BottomNav from './components/BottomNav.jsx';
 import Modal from './components/Modal.jsx';
 import ToastViewport from './components/ToastViewport.jsx';
 import TransactionForm from './components/TransactionForm.jsx';
+import { useAppData } from './context/AppContext.jsx';
 import HomePage from './pages/HomePage.jsx';
 import TransactionsPage from './pages/TransactionsPage.jsx';
 import TransactionDetail from './pages/TransactionDetail.jsx';
@@ -23,10 +24,14 @@ const desktopTabs = [
 export default function App() {
   const [showForm, setShowForm] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const [showLaunchSplash, setShowLaunchSplash] = useState(true);
+  const [launchSplashLeaving, setLaunchSplashLeaving] = useState(false);
   const [isInstalled, setIsInstalled] = useState(() =>
     window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
   );
+  const launchStartedAt = useRef(Date.now());
   const location = useLocation();
+  const { loading } = useAppData();
 
   useEffect(() => {
     function handleBeforeInstallPrompt(event) {
@@ -46,6 +51,21 @@ export default function App() {
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
+
+  useEffect(() => {
+    if (loading || !showLaunchSplash || launchSplashLeaving) return undefined;
+
+    const minimumDuration = 720;
+    const remaining = Math.max(0, minimumDuration - (Date.now() - launchStartedAt.current));
+    const timeout = window.setTimeout(() => setLaunchSplashLeaving(true), remaining);
+    return () => window.clearTimeout(timeout);
+  }, [loading, showLaunchSplash, launchSplashLeaving]);
+
+  useEffect(() => {
+    if (!launchSplashLeaving) return undefined;
+    const timeout = window.setTimeout(() => setShowLaunchSplash(false), 420);
+    return () => window.clearTimeout(timeout);
+  }, [launchSplashLeaving]);
 
   async function promptInstall() {
     if (!deferredInstallPrompt) return false;
@@ -97,5 +117,14 @@ export default function App() {
     <BottomNav />
     {showForm && <Modal title="Transaksi baru" onClose={() => setShowForm(false)}><TransactionForm onClose={() => setShowForm(false)} /></Modal>}
     <ToastViewport />
+    {showLaunchSplash && <div className={`launch-splash ${launchSplashLeaving ? 'is-leaving' : ''}`} role="status" aria-label="Membuka Moneytra">
+      <div className="launch-splash-glow" aria-hidden="true" />
+      <div className="launch-splash-content">
+        <span className="launch-splash-mark" aria-hidden="true">M</span>
+        <p className="launch-splash-wordmark">moneytra<span>.</span></p>
+        <p className="launch-splash-caption">Menyiapkan ruang keuanganmu</p>
+        <span className="launch-splash-progress" aria-hidden="true"><span /></span>
+      </div>
+    </div>}
   </div>;
 }
