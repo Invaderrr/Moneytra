@@ -4,6 +4,11 @@ import { useAppData } from '../context/AppContext.jsx';
 
 const categories = ['Makanan', 'Transport', 'Belanja', 'Tagihan', 'Hiburan', 'Kesehatan', 'Gaji', 'Lainnya'];
 
+function formatAmountInput(value) {
+  const digits = value.replace(/\D/g, '');
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
 export default function TransactionForm({ onClose }) {
   const { wallets, refresh, showToast } = useAppData();
   const [type, setType] = useState('expense');
@@ -21,7 +26,7 @@ export default function TransactionForm({ onClose }) {
     try {
       await apiRequest('/transactions', {
         method: 'POST',
-        body: JSON.stringify({ ...form, amount: Number(form.amount), type })
+        body: JSON.stringify({ ...form, amount: Number(form.amount.replace(/,/g, '')), type })
       });
       await refresh();
       showToast(type === 'income' ? 'Pemasukan berhasil dicatat' : 'Pengeluaran berhasil dicatat');
@@ -34,6 +39,28 @@ export default function TransactionForm({ onClose }) {
   }
 
   const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+  function updateAmount(event) {
+    const input = event.currentTarget;
+    const cursorPosition = input.selectionStart ?? input.value.length;
+    const digitsBeforeCursor = (input.value.slice(0, cursorPosition).match(/\d/g) || []).length;
+    const formattedAmount = formatAmountInput(input.value);
+    setForm((current) => ({ ...current, amount: formattedAmount }));
+
+    window.requestAnimationFrame(() => {
+      let nextCursorPosition = 0;
+      let digitsSeen = 0;
+      for (let index = 0; index < formattedAmount.length; index += 1) {
+        if (/\d/.test(formattedAmount[index])) digitsSeen += 1;
+        if (digitsSeen === digitsBeforeCursor) {
+          nextCursorPosition = index + 1;
+          break;
+        }
+      }
+      if (input.value[cursorPosition - 1] === ',') nextCursorPosition += 1;
+      input.setSelectionRange(nextCursorPosition, nextCursorPosition);
+    });
+  }
+
   if (wallets.length === 0) return <p className="rounded-2xl bg-amber-50 p-4 text-sm leading-6 text-amber-800">Tambahkan dompet terlebih dahulu sebelum mencatat transaksi.</p>;
 
   return (
@@ -42,7 +69,7 @@ export default function TransactionForm({ onClose }) {
         {['expense', 'income'].map((value) => <button key={value} type="button" aria-pressed={type === value} onClick={() => setType(value)} className={`rounded-[13px] py-2.5 text-sm font-bold transition ${type === value ? value === 'income' ? 'bg-emerald-50 text-emerald-700 shadow-sm' : 'bg-rose-50 text-rose-700 shadow-sm' : 'text-muted'}`}>{value === 'expense' ? 'Pengeluaran' : 'Pemasukan'}</button>)}
       </div>
       <label className="form-label">Nama transaksi<input className="form-input" required maxLength={100} placeholder="Contoh: Makan siang" value={form.title} onChange={update('title')} /></label>
-      <label className="form-label">Nominal<input className="form-input" required type="number" min="1" step="1" inputMode="numeric" placeholder="0" value={form.amount} onChange={update('amount')} /></label>
+      <label className="form-label">Nominal<input className="form-input" required type="text" inputMode="numeric" placeholder="0" value={form.amount} onChange={updateAmount} /></label>
       <div className="grid grid-cols-2 gap-3">
         <label className="form-label">Kategori<select className="form-input" value={form.category} onChange={update('category')}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
         <label className="form-label">Tanggal<input className="form-input" required type="date" value={form.transaction_date} onChange={update('transaction_date')} /></label>
