@@ -19,17 +19,6 @@ export async function createWallet(wallet) {
   return data;
 }
 
-export async function updateWalletBalance(id, balance) {
-  const { data, error } = await supabase
-    .from('wallets')
-    .update({ balance })
-    .eq('id', id)
-    .select()
-    .maybeSingle();
-  if (error) throw error;
-  return data;
-}
-
 export async function deleteWallet(id) {
   const { data, error } = await supabase
     .from('wallets')

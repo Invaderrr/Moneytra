@@ -10,10 +10,18 @@ export function AppProvider({ children }) {
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
   const toastSequence = useRef(0);
+  const backgroundRefreshFailed = useRef(false);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const showToast = useCallback((message, type = 'success') => {
+    toastSequence.current += 1;
+    setToast({ id: toastSequence.current, message, type });
+  }, []);
+
+  const refresh = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const [walletData, transactionData] = await Promise.all([
         apiRequest('/wallets'),
@@ -21,14 +29,38 @@ export function AppProvider({ children }) {
       ]);
       setWallets(walletData);
       setTransactions(transactionData);
+      setError('');
+      backgroundRefreshFailed.current = false;
     } catch (requestError) {
-      setError(requestError.message);
+      if (silent) {
+        if (!backgroundRefreshFailed.current) {
+          showToast('Data gagal diperbarui otomatis. Periksa koneksi internet.', 'error');
+          backgroundRefreshFailed.current = true;
+        }
+      } else {
+        setError(requestError.message);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }, []);
+  }, [showToast]);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  useEffect(() => {
+    function refreshWhenVisible() {
+      if (document.visibilityState === 'visible') refresh({ silent: true });
+    }
+
+    const interval = window.setInterval(refreshWhenVisible, 30_000);
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [refresh]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -36,10 +68,6 @@ export function AppProvider({ children }) {
     return () => window.clearTimeout(timeout);
   }, [toast]);
 
-  const showToast = useCallback((message, type = 'success') => {
-    toastSequence.current += 1;
-    setToast({ id: toastSequence.current, message, type });
-  }, []);
   const dismissToast = useCallback(() => setToast(null), []);
 
   const value = useMemo(() => ({

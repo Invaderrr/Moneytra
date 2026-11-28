@@ -49,35 +49,6 @@ export async function getWallet(req, res, next) {
   }
 }
 
-export async function patchWalletBalance(req, res, next) {
-  try {
-    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
-      return res.status(400).json({ error: 'Body permintaan harus berupa JSON object.' });
-    }
-
-    const balanceInput = req.body.balance;
-    const balanceText = typeof balanceInput === 'number'
-      ? String(balanceInput)
-      : typeof balanceInput === 'string'
-        ? balanceInput.trim()
-        : '';
-
-    if (!/^\d{1,13}(?:\.\d{1,2})?$/.test(balanceText)) {
-      return res.status(400).json({ error: 'Saldo harus berupa angka nol atau lebih dengan maksimal dua angka desimal.' });
-    }
-
-    if (!uuidPattern.test(req.params.id)) {
-      return res.status(400).json({ error: 'ID dompet tidak valid.' });
-    }
-
-    const wallet = await walletModel.updateWalletBalance(req.params.id, Number(balanceText));
-    if (!wallet) return res.status(404).json({ error: 'Dompet tidak ditemukan.' });
-    res.json({ data: wallet, message: 'Saldo dompet berhasil diperbarui.' });
-  } catch (error) {
-    next(error);
-  }
-}
-
 export async function removeWallet(req, res, next) {
   try {
     if (!uuidPattern.test(req.params.id)) {

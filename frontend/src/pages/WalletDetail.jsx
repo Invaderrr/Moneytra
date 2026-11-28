@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Pencil, Trash2, WalletCards } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Trash2, WalletCards } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAppData } from '../context/AppContext.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -7,16 +7,14 @@ import TransactionRow from '../components/TransactionRow.jsx';
 import LoadingState from '../components/LoadingState.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Modal from '../components/Modal.jsx';
-import WalletBalanceForm from '../components/WalletBalanceForm.jsx';
 import { apiRequest, formatCurrency } from '../lib/api.js';
 
 export default function WalletDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { refresh, showToast } = useAppData();
+  const { transactions, refresh, showToast } = useAppData();
   const [wallet, setWallet] = useState(null);
   const [error, setError] = useState('');
-  const [showBalanceForm, setShowBalanceForm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -29,7 +27,7 @@ export default function WalletDetail() {
       if (active) setError(requestError.message);
     });
     return () => { active = false; };
-  }, [id]);
+  }, [id, transactions]);
 
   async function deleteWallet() {
     setDeleting(true);
@@ -56,7 +54,6 @@ export default function WalletDetail() {
             <div className="flex items-start justify-between"><div><p className="text-sm font-medium text-white/75">{wallet.type}</p><h2 className="mt-1 font-display text-2xl font-extrabold">{wallet.name}</h2></div><span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/15"><WalletCards size={20} /></span></div>
             <div className="mt-7 flex items-end justify-between gap-3">
               <div><p className="text-xs font-medium text-white/75">Saldo saat ini</p><p className="mt-1 font-display text-3xl font-extrabold tracking-[-1px]">{formatCurrency(wallet.balance)}</p></div>
-              <button type="button" onClick={() => setShowBalanceForm(true)} className="mb-1 flex shrink-0 items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/25" aria-label="Edit saldo dompet"><Pencil size={14} />Edit saldo</button>
             </div>
             {wallet.description && <p className="mt-3 text-sm text-white/75">{wallet.description}</p>}
           </div>
@@ -73,15 +70,6 @@ export default function WalletDetail() {
         {actionError && <p role="alert" className="mt-4 text-sm text-red-600">{actionError}</p>}
         <button type="button" onClick={() => setShowDeleteConfirm(true)} className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-100 bg-white py-3.5 text-sm font-bold text-red-600 transition-colors hover:bg-red-50"><Trash2 size={16} />Hapus dompet</button>
       </>}
-    {wallet && showBalanceForm && <Modal title="Perbarui saldo" onClose={() => setShowBalanceForm(false)}>
-      <WalletBalanceForm
-        wallet={wallet}
-        onSaved={(updatedWallet) => {
-          setWallet((current) => ({ ...current, ...updatedWallet }));
-          setShowBalanceForm(false);
-        }}
-      />
-    </Modal>}
     {wallet && showDeleteConfirm && <Modal title="Hapus dompet?" onClose={() => {
       if (!deleting) setShowDeleteConfirm(false);
     }}>
