@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ArrowUpRight, House, Plus, ReceiptText, UserRound, WalletCards } from 'lucide-react';
 import Brand from './components/Brand.jsx';
@@ -22,7 +22,40 @@ const desktopTabs = [
 
 export default function App() {
   const [showForm, setShowForm] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(() =>
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
+  );
   const location = useLocation();
+
+  useEffect(() => {
+    function handleBeforeInstallPrompt(event) {
+      event.preventDefault();
+      setDeferredInstallPrompt(event);
+    }
+
+    function handleAppInstalled() {
+      setDeferredInstallPrompt(null);
+      setIsInstalled(true);
+    }
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  async function promptInstall() {
+    if (!deferredInstallPrompt) return false;
+
+    await deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    setDeferredInstallPrompt(null);
+    if (outcome === 'accepted') setIsInstalled(true);
+    return outcome === 'accepted';
+  }
 
   return <div className="app-shell min-h-screen">
     <div className="mx-auto min-h-screen max-w-6xl md:grid md:grid-cols-[230px_minmax(0,1fr)] md:gap-10 md:px-8">
@@ -50,7 +83,11 @@ export default function App() {
             <Route path="/transactions/:id" element={<TransactionDetail />} />
             <Route path="/wallets" element={<WalletsPage />} />
             <Route path="/wallets/:id" element={<WalletDetail />} />
-            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile" element={<ProfilePage
+              canInstall={Boolean(deferredInstallPrompt)}
+              isInstalled={isInstalled}
+              onInstall={promptInstall}
+            />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
         </div>
