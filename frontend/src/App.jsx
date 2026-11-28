@@ -124,6 +124,9 @@ export default function App() {
         <p className="launch-splash-wordmark">moneytra<span>.</span></p>
         <p className="launch-splash-caption">Menyiapkan ruang keuanganmu</p>
         <span className="launch-splash-progress" aria-hidden="true"><span /></span>
+        <button type="button" className="launch-splash-skip" onClick={() => setShowLaunchSplash(false)}>
+          Lewati
+        </button>
       </div>
     </div>}
   </div>;

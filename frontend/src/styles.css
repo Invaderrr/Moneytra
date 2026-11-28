@@ -127,6 +127,19 @@ button:disabled { cursor: not-allowed; }
   background: linear-gradient(90deg, #438866, #8bc69a);
   animation: splash-progress 1.15s ease-in-out infinite;
 }
+.launch-splash-skip {
+  min-height: 44px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  padding: 0 18px;
+  color: #78817c;
+  font-size: 12px;
+  font-weight: 700;
+  transition: color .2s ease, background .2s ease;
+}
+.launch-splash-skip:hover { background: rgba(52, 120, 91, .07); color: #34785b; }
 .app-main { min-width: 0; overflow: visible; }
 .glass-surface {
   border-color: rgba(255, 255, 255, .86);
