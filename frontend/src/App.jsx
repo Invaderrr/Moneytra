@@ -55,7 +55,7 @@ export default function App() {
   useEffect(() => {
     if (loading || !showLaunchSplash || launchSplashLeaving) return undefined;
 
-    const minimumDuration = 720;
+    const minimumDuration = 1200;
     const remaining = Math.max(0, minimumDuration - (Date.now() - launchStartedAt.current));
     const timeout = window.setTimeout(() => setLaunchSplashLeaving(true), remaining);
     return () => window.clearTimeout(timeout);
