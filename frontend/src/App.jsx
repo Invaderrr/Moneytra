@@ -32,6 +32,7 @@ export default function App() {
   const launchStartedAt = useRef(Date.now());
   const location = useLocation();
   const { loading } = useAppData();
+  const isWalletListPage = location.pathname.replace(/\/+$/, '') === '/wallets';
 
   useEffect(() => {
     function handleBeforeInstallPrompt(event) {
@@ -112,7 +113,7 @@ export default function App() {
           </Routes>
         </div>
       </main>
-      <button onClick={() => setShowForm(true)} className="quick-add-button quick-add-fab grid h-14 w-14 place-items-center rounded-2xl bg-brand text-white shadow-float transition hover:-translate-y-1 hover:bg-brand-dark" aria-label="Tambah transaksi"><Plus size={23} /></button>
+      {!isWalletListPage && <button onClick={() => setShowForm(true)} className="quick-add-button quick-add-fab grid h-14 w-14 place-items-center rounded-2xl bg-brand text-white shadow-float transition hover:-translate-y-1 hover:bg-brand-dark" aria-label="Tambah transaksi"><Plus size={23} /></button>}
     </div>
     <BottomNav />
     {showForm && <Modal title="Transaksi baru" onClose={() => setShowForm(false)}><TransactionForm onClose={() => setShowForm(false)} /></Modal>}
